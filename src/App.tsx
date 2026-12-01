@@ -365,7 +365,7 @@ const TrendLineChart = ({ data, months, forecastInfo }: any) => {
   let forecastYear = Number(forecastParts[1]?.trim());
   if (forecastYear < 100) forecastYear += 2000;
   if (forecastYear > 2400) forecastYear -= 543;
-  const projection = (item: any, month: number) => forecastInfo && item.year === forecastYear && month === forecastMonth && item.values[month] !== null ? Math.round(item.values[month] / forecastInfo.day * 30) : null;
+  const projection = (item: any, month: number) => forecastInfo && item.year === forecastYear && month === forecastMonth && item.values[month] !== null ? (forecastInfo.closed ? item.values[month] : Math.round(item.values[month] / forecastInfo.day * 30)) : null;
   const hasProjection = current.some((item: any) => projection(item, forecastMonth) !== null);
   const maxProjection = Math.max(0, ...current.map((item: any) => projection(item, forecastMonth) || 0));
   const max = Math.max(1, maxProjection, ...shown.flatMap((item: any) => item.values.filter((v: any) => v !== null)));
@@ -423,11 +423,11 @@ const TrendLineChart = ({ data, months, forecastInfo }: any) => {
           {item.values.map((value: number | null, month: number) => value === null ? null : <g key={month}>
             <rect x={x(month) - current.length * barWidth / 2 + index * barWidth} y={y(value)} width={Math.max(2, barWidth - 2)} height={padding.top+plotHeight-y(value)} rx="3" fill={item.color} fillOpacity="0.8"><title>{tip(item, month, value)}</title></rect>
             {projection(item, month) !== null && <g data-testid="forecast-bar" data-actual={value} data-forecast={projection(item, month)}>
-              <rect x={x(month) - current.length * barWidth / 2 + index * barWidth} y={y(projection(item, month)!)} width={Math.max(2,barWidth-2)} height={Math.max(0,y(value)-y(projection(item, month)!))} fill="#bae6fd" fillOpacity="0.7" stroke="#0284c7" strokeWidth="2" strokeDasharray="5 3"><title>ประมาณการปิดเดือน {thaiMonths[month]} {item.year}: {projection(item, month)!.toLocaleString()} Calls · ยอดจริง 1–{forecastInfo.day} {thaiMonths[month]}: {value.toLocaleString()} Calls</title></rect>
+              <rect x={x(month) - current.length * barWidth / 2 + index * barWidth} y={y(projection(item, month)!)} width={Math.max(2,barWidth-2)} height={Math.max(3,y(value)-y(projection(item, month)!))} fill="#bae6fd" fillOpacity="0.7" stroke="#0284c7" strokeWidth="2" strokeDasharray="5 3"><title>ประมาณการปิดเดือน {thaiMonths[month]} {item.year}: {projection(item, month)!.toLocaleString()} Calls · ยอดจริง 1–{forecastInfo.day} {thaiMonths[month]}: {value.toLocaleString()} Calls</title></rect>
               {singleProduct && <g>
                 <line x1={x(month)+barWidth/2} x2={width-padding.right+12} y1={y(projection(item, month)!)} y2={y(projection(item, month)!)} stroke="#0284c7" strokeDasharray="3 3" />
                 <rect x={width-padding.right+12} y={y(projection(item, month)!)-54} width="158" height="52" rx="8" fill="#e0f2fe" stroke="#38bdf8" />
-                <text x={width-padding.right+91} y={y(projection(item, month)!)-36} textAnchor="middle" fontSize="12" fill="#0c4a6e">ประมาณการปิดเดือน (30 วัน)</text>
+                <text x={width-padding.right+91} y={y(projection(item, month)!)-36} textAnchor="middle" fontSize="12" fill="#0c4a6e">{forecastInfo.closed ? "ประมาณการปิดเดือน (ปิดเดือนแล้ว)" : "ประมาณการปิดเดือน (30 วัน)"}</text>
                 <text x={width-padding.right+91} y={y(projection(item, month)!)-15} textAnchor="middle" fontSize="17" fontWeight="800" fill="#075985">{projection(item, month)!.toLocaleString()} Calls</text>
                 <rect x={width-padding.right+12} y={Math.max(y(value)+8,y(projection(item, month)!)+12)} width="158" height="56" rx="8" fill="#eef2ff" stroke="#a5b4fc" />
                 <text x={width-padding.right+91} y={Math.max(y(value)+8,y(projection(item, month)!)+12)+17} textAnchor="middle" fontSize="12" fill="#312e81">ยอดจริง 1–{forecastInfo.day} {thaiMonths[month]} {item.year}</text>
@@ -449,7 +449,7 @@ const TrendLineChart = ({ data, months, forecastInfo }: any) => {
         })}
         {thaiMonths.map((month,index)=><text key={month} x={x(index)} y={height-17} textAnchor="middle" fontSize="14" fontWeight="bold" fill="currentColor" className="text-slate-700 dark:text-slate-300">{month}</text>)}
       </svg>
-      {hasProjection && <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">* {thaiMonths[forecastMonth]} {forecastYear} ยอดจริงจากข้อมูลวันที่ 1–{forecastInfo.day} · ประมาณการปิดเดือน = ยอดจริง ÷ {forecastInfo.day} × 30 วัน</p>}
+      {hasProjection && <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">* {thaiMonths[forecastMonth]} {forecastYear} ยอดจริงจากข้อมูลวันที่ 1–{forecastInfo.day} · {forecastInfo.closed ? "ปิดเดือนแล้ว: ประมาณการเท่ากับยอดจริง" : <>ประมาณการปิดเดือน = ยอดจริง ÷ {forecastInfo.day} × 30 วัน</>}</p>}
       <div className="flex flex-wrap justify-center gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-700">
         <button type="button" onClick={()=>setFocusedProduct(null)} aria-pressed={showCombined} className={`px-3 py-2 rounded-lg border text-sm font-bold transition-colors ${showCombined ? "bg-indigo-600 text-white border-indigo-600 shadow-sm" : "bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-200 border-indigo-200 dark:border-indigo-700"}`}>ทุกอุปกรณ์</button>
         {(data || []).map((product: any, index: number) => <button type="button" key={product.name} onClick={()=>setFocusedProduct(focusedProduct===product.name ? null : product.name)} aria-pressed={focusedProduct===product.name}
@@ -476,7 +476,7 @@ const YearMonthSummary = ({ months, totals, total, label = "สรุปรา�
   const valueAt = (year: number, month: number) => slots.find((s: any)=>s.year===year && s.m===month)?.value;
   const percent = (value: number, base: number | undefined) => base === undefined || base===0 ? null : (value-base)/base*100;
   const projectedSlot = forecastInfo ? slots[(months || []).indexOf(forecastInfo.label)] : null;
-  const projected = projectedSlot && forecastInfo.day > 0 ? Math.round(projectedSlot.value / forecastInfo.day * 30) : null;
+  const projected = projectedSlot && forecastInfo.day > 0 ? (forecastInfo.closed ? projectedSlot.value : Math.round(projectedSlot.value / forecastInfo.day * 30)) : null;
   const comparisonValue = (m: number) => projected !== null && projectedSlot.year === latest && projectedSlot.m === m ? projected : valueAt(latest,m);
   const yoy = thai.map((_,m)=>{const value=comparisonValue(m);return value===undefined ? null : percent(value,valueAt(latest-1,m));});
   const mom = thai.map((_,m)=>{const value=comparisonValue(m);return m===0||value===undefined ? null : percent(value,valueAt(latest,m-1));});
@@ -495,7 +495,7 @@ const YearMonthSummary = ({ months, totals, total, label = "สรุปรา�
     {projected !== null && <tr data-testid="summary-forecast-row"><td colSpan={labelColumns} style={{...labelStyle,backgroundColor:"#dbeafe"}}>ประมาณการปิดเดือน {thai[projectedSlot.m]} {projectedSlot.year}</td>{thai.map((_,m)=><td key={m} style={{...cell,backgroundColor:"#e0f2fe",color:"#1e3a8a",fontWeight:800}}>{m===projectedSlot.m ? projected.toLocaleString() : "—"}</td>)}{tail}</tr>}
     {changeRow(`% เทียบปี ${latest} / ${latest-1}`,yoy)}
     {changeRow(`% เทียบเดือนปี ${latest}`,mom)}
-    <tr><td colSpan={labelColumns+12+tailColumns} style={{...labelStyle,textAlign:"left"}}>Grand Total (รวมทั้งหมด): {Number(total||0).toLocaleString()} Calls{projected !== null && <span className="block text-right text-xs mt-1">* {thai[projectedSlot.m]} {projectedSlot.year} เปรียบเทียบโดยใช้ประมาณการปิดเดือนจากยอดจริงวันที่ 1–{forecastInfo.day} (ยอดจริง ÷ {forecastInfo.day} × 30 วัน)</span>}</td></tr>
+    <tr><td colSpan={labelColumns+12+tailColumns} style={{...labelStyle,textAlign:"left"}}>Grand Total (รวมทั้งหมด): {Number(total||0).toLocaleString()} Calls{projected !== null && <span className="block text-right text-xs mt-1">* {thai[projectedSlot.m]} {projectedSlot.year} เปรียบเทียบโดยใช้ประมาณการปิดเดือนจากยอดจริงวันที่ 1–{forecastInfo.day} {forecastInfo.closed ? "(ปิดเดือนแล้ว: ประมาณการเท่ากับยอดจริง)" : <>(ยอดจริง ÷ {forecastInfo.day} × 30 วัน)</>}</span>}</td></tr>
   </tfoot>;
 };
 
@@ -1677,8 +1677,8 @@ export default function App() {
         : Number(iso![2]) === monthIndex + 1 && Number(iso![3]) === lastDay;
     });
   }, [rawData, visibleMonths, dynamicLists.months]);
-  const showForecast = !isLatestMonthClosed;
-  const forecastInfo = showForecast && visibleMonths.length > 0 ? {label: visibleMonths[visibleMonths.length-1], day: latestMonthMaxDay} : null;
+  const showForecast = visibleMonths.length > 0;
+  const forecastInfo = showForecast && visibleMonths.length > 0 ? {label: visibleMonths[visibleMonths.length-1], day: latestMonthMaxDay, closed: isLatestMonthClosed} : null;
 
   
   
@@ -2090,7 +2090,7 @@ export default function App() {
                 const selected=keys.length>0&&keys.every((key: string)=>(sortMonthsByTable[tableDef.id]||[]).includes(key));
                 return <th key={month}><button type="button" aria-label={"เรียง "+tableDef.id+" "+month} aria-pressed={selected} disabled={!keys.length} onClick={()=>toggleCalendarMonth(index)} className={`w-full py-2 rounded-md text-center ${selected?"bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-200":""}`} title="เรียงยอดรวมเดือนนี้จากทุกปีที่แสดง มากไปน้อย">{month}<br/><span aria-hidden="true">{selected?"✓ ↓":"↕"}</span></button></th>;
               })}
-              {!branch && <><th style={{whiteSpace:"pre-line"}}>{getTrendHeader()}</th>{showForecast&&<><th>ประมาณการ<br/>(หาร {latestMonthMaxDay} วัน × 30)</th><th>กราฟประมาณการ</th></>}</>}
+              {!branch && <><th style={{whiteSpace:"pre-line"}}>{getTrendHeader()}</th>{showForecast&&<><th>ประมาณการ<br/>{isLatestMonthClosed ? "(ปิดเดือนแล้ว)" : <>(หาร {latestMonthMaxDay} วัน × 30)</>}</th><th>กราฟประมาณการ</th></>}</>}
             </tr>
           </thead>
           <tbody>
